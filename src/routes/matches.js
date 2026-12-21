@@ -11,8 +11,9 @@ const MAX_LIMIT=100;
 matchRouter.get('/',async(req,res)=>{
   const parsed= listMatchesQuerySchema.safeParse(req.query);
   if(!parsed.success){
-    res.status(400).json({error:'query error',details:JSON.stringify(parsed.error)})
+    res.status(400).json({error:'query error',details:parsed.error.issues});
   }
+
   try{
     const limit = Math.min(parsed.data.limit ?? 50 ,MAX_LIMIT);
     const data=await db
@@ -29,11 +30,12 @@ matchRouter.get('/',async(req,res)=>{
 })
 matchRouter.post('/', async (req,res)=>{
   const parsed= await createMatchSchema.safeParseAsync(req.body);
-  const {data:{startTime,endTime,homeScore,awayScore}}=await parsed;
-  if(!parsed.success){
-    res.status(400).json({error:'payload error',details:JSON.stringify(parsed.error)});
+   if(!parsed.success){
+    res.status(400).json({error:'payload error',details:parsed.error.issues});
     
-  }
+  }const {data:{startTime,endTime,homeScore,awayScore}}=await parsed;
+ 
+
   try{
   const [event]=await db.insert(matches).values({
     ...parsed.data,
@@ -43,7 +45,9 @@ matchRouter.post('/', async (req,res)=>{
     awayScore:awayScore ?? 0,
     status: getMatchStatus(startTime,endTime)
   }).returning();
-
+  if(res.app.locals.broadCastMatchCreated){
+    res.app.locals.broadCastMatchCreated(event);
+  }
   res.status(201).json({data:event})
   }
   catch(e){
