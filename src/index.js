@@ -2,6 +2,7 @@ import express from "express";
 import { createServer } from "node:http";
 import {matchRouter} from "./routes/matches.js"
 import { attachWebSocketServer } from "./ws/server.js";
+import { securityMiddleware } from "./arcjet.js";
 const app = express();
 const PORT= process.env.PORT||3005;
 const HOST=process.env.HOST||'0.0.0.0'
@@ -14,6 +15,8 @@ app.get("/", (req, res) => {
 
 const {broadCastMatchCreated}=attachWebSocketServer(server);
 app.locals.broadCastMatchCreated=broadCastMatchCreated;
+
+app.use(securityMiddleware());
 
 app.use('/matches',matchRouter);
 server.listen(PORT,HOST, () => {
